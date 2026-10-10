@@ -12,7 +12,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final PageController _bannerController = PageController();
   int _currentBanner = 0;
 
-  // Pagination: প্রথমে ২টা দেখাবে, প্রতিবার ২টা করে বাড়বে
+  // Pagination: show 2 batches first, load 2 more on each "see more" tap
   static const int _pageSize = 2;
   int _visibleCount = _pageSize;
 
@@ -613,5 +613,5 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
-  }
+ }
 }
