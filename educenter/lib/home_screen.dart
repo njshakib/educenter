@@ -12,6 +12,10 @@ class _HomeScreenState extends State<HomeScreen> {
   final PageController _bannerController = PageController();
   int _currentBanner = 0;
 
+  // Pagination: প্রথমে ২টা দেখাবে, প্রতিবার ২টা করে বাড়বে
+  static const int _pageSize = 2;
+  int _visibleCount = _pageSize;
+
   final List<Map<String, String>> banners = [
     {
       'title': 'নতুন ব্যাচ শুরু হচ্ছে',
@@ -46,9 +50,45 @@ class _HomeScreenState extends State<HomeScreen> {
       'newPrice': '১২৫০',
       'color': const Color(0xFF6366F1),
     },
+    {
+      'name': 'Sorbo Batch',
+      'tag': 'গণিত',
+      'lang': 'বাংলা মাধ্যম',
+      'desc': 'সাধারণ গণিত ও উচ্চতর গণিতের সম্পূর্ণ প্রস্তুতি',
+      'oldPrice': '১৫০০',
+      'newPrice': '৯৯০',
+      'color': const Color(0xFF10B981),
+    },
+    {
+      'name': 'Joy Batch',
+      'tag': 'ইংরেজি',
+      'lang': 'বাংলা মাধ্যম',
+      'desc': 'গ্রামার, কম্পোজিশন ও রিডিং স্কিলের কোর্স',
+      'oldPrice': '১২০০',
+      'newPrice': '৭৯০',
+      'color': const Color(0xFFF59E0B),
+    },
+    {
+      'name': 'Agami Batch',
+      'tag': 'পূর্ণাঙ্গ সিলেবাস',
+      'lang': 'বাংলা মাধ্যম',
+      'desc': 'এসএসসি ২০২৭ এর জন্য ফাইনাল মডেল টেস্ট ব্যাচ',
+      'oldPrice': '২৫০০',
+      'newPrice': '১৪৯০',
+      'color': const Color(0xFFEC4899),
+    },
+    {
+      'name': 'Dipto Batch',
+      'tag': 'ICT ও বাংলা',
+      'lang': 'বাংলা মাধ্যম',
+      'desc': 'আইসিটি ও বাংলা প্রথম-দ্বিতীয় পত্রের সম্পূর্ণ কোর্স',
+      'oldPrice': '১৪০০',
+      'newPrice': '৮৯০',
+      'color': const Color(0xFF06B6D4),
+    },
   ];
 
-    final List<Map<String, String>> feedbacks = [
+  final List<Map<String, String>> feedbacks = [
     {
       'quote':
           'এই প্ল্যাটফর্মটা সত্যিই অসাধারণ, পড়াশোনায় অনেক সাহায্য করেছে। ধন্যবাদ সকল শিক্ষককে।',
@@ -87,8 +127,160 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  void _loadMore() {
+    setState(() {
+      _visibleCount += _pageSize;
+      if (_visibleCount > batches.length) {
+        _visibleCount = batches.length;
+      }
+    });
+  }
+
+  Widget _buildQuickButton(IconData icon, String label, Color color) {
+    return Column(
+      children: [
+        Container(
+          width: 55,
+          height: 55,
+          decoration: const BoxDecoration(
+            color: Color(0xFF1E293B),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, color: color, size: 26),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          style: const TextStyle(color: Colors.white70, fontSize: 12),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBatchCard(Map<String, dynamic> batch) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E293B),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+            decoration: BoxDecoration(
+              color: batch['color'] as Color,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            width: double.infinity,
+            child: Text(
+              batch['name'] as String,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.white10,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  batch['lang'] as String,
+                  style: const TextStyle(color: Colors.white70, fontSize: 11),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.white10,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  batch['tag'] as String,
+                  style: const TextStyle(color: Colors.white70, fontSize: 11),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            batch['desc'] as String,
+            style: const TextStyle(color: Colors.white, fontSize: 14),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Text(
+                '৳${batch['newPrice']}/মাস',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '৳${batch['oldPrice']}',
+                style: const TextStyle(
+                  color: Colors.white38,
+                  fontSize: 13,
+                  decoration: TextDecoration.lineThrough,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () {},
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.blueAccent,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  child: const Text('কিনুন', style: TextStyle(fontSize: 14)),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () {},
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    side: const BorderSide(color: Colors.white38),
+                  ),
+                  child: const Text('বিস্তারিত',
+                      style: TextStyle(fontSize: 14, color: Colors.white)),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final visibleBatches = batches.take(_visibleCount).toList();
+    final hasMore = _visibleCount < batches.length;
+
     return Scaffold(
       backgroundColor: const Color(0xFF0F172A),
       body: SafeArea(
@@ -270,22 +462,26 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 20),
 
-// Quick access buttons
-Padding(
-  padding: const EdgeInsets.symmetric(horizontal: 16),
-  child: Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-      _buildQuickButton(Icons.auto_awesome, 'প্লাস', Colors.greenAccent),
-      _buildQuickButton(Icons.menu_book_rounded, 'Question Bank', Colors.orangeAccent),
-      _buildQuickButton(Icons.edit_note, 'টেস্ট', Colors.pinkAccent),
-      _buildQuickButton(Icons.description, 'নোট', Colors.lightBlueAccent),
-    ],
-  ),
-),
-const SizedBox(height: 20),
+              // Quick access buttons
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _buildQuickButton(
+                        Icons.auto_awesome, 'প্লাস', Colors.greenAccent),
+                    _buildQuickButton(Icons.menu_book_rounded, 'Question Bank',
+                        Colors.orangeAccent),
+                    _buildQuickButton(
+                        Icons.edit_note, 'টেস্ট', Colors.pinkAccent),
+                    _buildQuickButton(
+                        Icons.description, 'নোট', Colors.lightBlueAccent),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
 
-              // Running batches
+              // Popular batches (with pagination)
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
@@ -298,140 +494,36 @@ const SizedBox(height: 20),
                 ),
               ),
               const SizedBox(height: 12),
-              SizedBox(
-                height: 250,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: batches.length,
-                  itemBuilder: (context, index) {
-                    final batch = batches[index];
-                    return Container(
-                      width: 240,
-                      margin: const EdgeInsets.only(right: 14),
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1E293B),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: batch['color'] as Color,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            width: double.infinity,
-                            child: Text(
-                              batch['name'] as String,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  children: [
+                    ...visibleBatches.map(_buildBatchCard),
+                    if (hasMore)
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: _loadMore,
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            side: const BorderSide(color: Colors.blueAccent),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: Colors.white10,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  batch['lang'] as String,
-                                  style: const TextStyle(
-                                      color: Colors.white70, fontSize: 10),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: Colors.white10,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  batch['tag'] as String,
-                                  style: const TextStyle(
-                                      color: Colors.white70, fontSize: 10),
-                                ),
-                              ),
-                            ],
+                          child: Text(
+                            'আরো দেখুন (${batches.length - _visibleCount}টি বাকি)',
+                            style: const TextStyle(
+                                color: Colors.blueAccent, fontSize: 14),
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            batch['desc'] as String,
-                            style:
-                                const TextStyle(color: Colors.white, fontSize: 13),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const Spacer(),
-                          Row(
-                            children: [
-                              Text(
-                                '৳${batch['newPrice']}/মাস',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                '৳${batch['oldPrice']}',
-                                style: const TextStyle(
-                                  color: Colors.white38,
-                                  fontSize: 12,
-                                  decoration: TextDecoration.lineThrough,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: ElevatedButton(
-                                  onPressed: () {},
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.blueAccent,
-                                    padding:
-                                        const EdgeInsets.symmetric(vertical: 8),
-                                  ),
-                                  child: const Text('কিনুন',
-                                      style: TextStyle(fontSize: 12)),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: OutlinedButton(
-                                  onPressed: () {},
-                                  style: OutlinedButton.styleFrom(
-                                    padding:
-                                        const EdgeInsets.symmetric(vertical: 8),
-                                    side: const BorderSide(color: Colors.white38),
-                                  ),
-                                  child: const Text('বিস্তারিত',
-                                      style: TextStyle(
-                                          fontSize: 12, color: Colors.white)),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                        ),
+                      )
+                    else
+                      const Text(
+                        'সব ব্যাচ দেখানো হয়েছে',
+                        style: TextStyle(color: Colors.white38, fontSize: 12),
                       ),
-                    );
-                  },
+                  ],
                 ),
               ),
               const SizedBox(height: 28),
@@ -522,24 +614,4 @@ const SizedBox(height: 20),
       ),
     );
   }
-  Widget _buildQuickButton(IconData icon, String label, Color color) {
-  return Column(
-    children: [
-      Container(
-        width: 55,
-        height: 55,
-        decoration: BoxDecoration(
-          color: const Color(0xFF1E293B),
-          shape: BoxShape.circle,
-        ),
-        child: Icon(icon, color: color, size: 26),
-      ),
-      const SizedBox(height: 6),
-      Text(
-        label,
-        style: const TextStyle(color: Colors.white70, fontSize: 12),
-      ),
-    ],
-  );
-}
 }
