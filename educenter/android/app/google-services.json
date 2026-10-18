@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "409634972578",
+    "project_id": "educenter-2d424",
+    "storage_bucket": "educenter-2d424.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:409634972578:android:3269b208f2c63d479248fb",
+        "android_client_info": {
+          "package_name": "com.example.educenter"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDzWCu3CgNVSkWdMEgeXACJB1Q2I6qgA_o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
