@@ -1,4 +1,8 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:firebase_auth/firebase_auth.dart';
+import 'login_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final String selectedClass;
@@ -12,9 +16,14 @@ class _HomeScreenState extends State<HomeScreen> {
   final PageController _bannerController = PageController();
   int _currentBanner = 0;
 
-  // Pagination: show 2 batches first, load 2 more on each "see more" tap
+  // REST API + pagination state
+  static const String _baseUrl = 'http://192.168.0.6:3000';
   static const int _pageSize = 2;
-  int _visibleCount = _pageSize;
+  int _currentPage = 1;
+  bool _hasMore = false;
+  bool _isLoading = false;
+  String? _error;
+  final List<Map<String, dynamic>> batches = [];
 
   final List<Map<String, String>> banners = [
     {
@@ -28,63 +37,6 @@ class _HomeScreenState extends State<HomeScreen> {
       'subtitle': 'সীমিত সময়ের জন্য অফার',
       'tag': 'সকল বিষয় কভার',
       'date': 'আজই এনরোল করুন',
-    },
-  ];
-
-  final List<Map<String, dynamic>> batches = [
-    {
-      'name': 'Prahaar Batch',
-      'tag': 'পূর্ণাঙ্গ সিলেবাস',
-      'lang': 'বাংলা মাধ্যম',
-      'desc': 'এসএসসি ২০২৭ এর জন্য মধ্যবর্তী রিভিশন ব্যাচ',
-      'oldPrice': '১৮৭৫',
-      'newPrice': '১০৮৩',
-      'color': const Color(0xFFEF4444),
-    },
-    {
-      'name': 'Utkorsho Batch',
-      'tag': 'বিজ্ঞান বিভাগ',
-      'lang': 'বাংলা মাধ্যম',
-      'desc': 'পদার্থ, রসায়ন ও জীববিজ্ঞানের সম্পূর্ণ কোর্স',
-      'oldPrice': '২২০০',
-      'newPrice': '১২৫০',
-      'color': const Color(0xFF6366F1),
-    },
-    {
-      'name': 'Sorbo Batch',
-      'tag': 'গণিত',
-      'lang': 'বাংলা মাধ্যম',
-      'desc': 'সাধারণ গণিত ও উচ্চতর গণিতের সম্পূর্ণ প্রস্তুতি',
-      'oldPrice': '১৫০০',
-      'newPrice': '৯৯০',
-      'color': const Color(0xFF10B981),
-    },
-    {
-      'name': 'Joy Batch',
-      'tag': 'ইংরেজি',
-      'lang': 'বাংলা মাধ্যম',
-      'desc': 'গ্রামার, কম্পোজিশন ও রিডিং স্কিলের কোর্স',
-      'oldPrice': '১২০০',
-      'newPrice': '৭৯০',
-      'color': const Color(0xFFF59E0B),
-    },
-    {
-      'name': 'Agami Batch',
-      'tag': 'পূর্ণাঙ্গ সিলেবাস',
-      'lang': 'বাংলা মাধ্যম',
-      'desc': 'এসএসসি ২০২৭ এর জন্য ফাইনাল মডেল টেস্ট ব্যাচ',
-      'oldPrice': '২৫০০',
-      'newPrice': '১৪৯০',
-      'color': const Color(0xFFEC4899),
-    },
-    {
-      'name': 'Dipto Batch',
-      'tag': 'ICT ও বাংলা',
-      'lang': 'বাংলা মাধ্যম',
-      'desc': 'আইসিটি ও বাংলা প্রথম-দ্বিতীয় পত্রের সম্পূর্ণ কোর্স',
-      'oldPrice': '১৪০০',
-      'newPrice': '৮৯০',
-      'color': const Color(0xFF06B6D4),
     },
   ];
 
@@ -122,18 +74,58 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _fetchBatches();
+  }
+
+  @override
   void dispose() {
     _bannerController.dispose();
     super.dispose();
   }
 
-  void _loadMore() {
+  // Fetch one page of batches from the REST API
+  Future<void> _fetchBatches() async {
     setState(() {
-      _visibleCount += _pageSize;
-      if (_visibleCount > batches.length) {
-        _visibleCount = batches.length;
-      }
+      _isLoading = true;
+      _error = null;
     });
+    try {
+      final uri = Uri.parse(
+          '$_baseUrl/api/batches?page=$_currentPage&limit=$_pageSize');
+      final response =
+          await http.get(uri).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 200) {
+        final json = jsonDecode(utf8.decode(response.bodyBytes));
+        final List data = json['data'];
+        setState(() {
+          for (final item in data) {
+            final map = Map<String, dynamic>.from(item);
+            map['color'] = Color(
+                int.parse(map['color'].toString().replaceFirst('#', '0xFF')));
+            batches.add(map);
+          }
+          _hasMore = json['hasMore'] == true;
+          _isLoading = false;
+        });
+      } else {
+        setState(() {
+          _error = 'Server error: ${response.statusCode}';
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _error = 'ডাটা আনা যায়নি। ইন্টারনেট/সার্ভার চেক করুন।';
+        _isLoading = false;
+      });
+    }
+  }
+
+  void _loadMore() {
+    _currentPage++;
+    _fetchBatches();
   }
 
   Widget _buildQuickButton(IconData icon, String label, Color color) {
@@ -278,9 +270,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final visibleBatches = batches.take(_visibleCount).toList();
-    final hasMore = _visibleCount < batches.length;
-
     return Scaffold(
       backgroundColor: const Color(0xFF0F172A),
       body: SafeArea(
@@ -317,8 +306,22 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(width: 4),
                         const Text('০', style: TextStyle(color: Colors.white)),
                         const SizedBox(width: 16),
-                        const Icon(Icons.notifications_none,
-                            color: Colors.white70),
+                        IconButton(
+                          icon: const Icon(Icons.logout,
+                              color: Colors.white70),
+                          tooltip: 'Logout',
+                          onPressed: () async {
+                            await FirebaseAuth.instance.signOut();
+                            if (!context.mounted) return;
+                            Navigator.pushAndRemoveUntil(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) =>
+                                      const LoginScreen()),
+                              (route) => false,
+                            );
+                          },
+                        ),
                         const SizedBox(width: 16),
                         const CircleAvatar(
                           radius: 16,
@@ -481,7 +484,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 24),
 
-              // Popular batches (with pagination)
+              // Popular batches (loaded from REST API with pagination)
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
@@ -498,8 +501,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
                   children: [
-                    ...visibleBatches.map(_buildBatchCard),
-                    if (hasMore)
+                    ...batches.map(_buildBatchCard),
+                    if (_isLoading)
+                      const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: CircularProgressIndicator(),
+                      ),
+                    if (_error != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          _error!,
+                          style: const TextStyle(color: Colors.redAccent),
+                        ),
+                      ),
+                    if (_hasMore && !_isLoading)
                       SizedBox(
                         width: double.infinity,
                         child: OutlinedButton(
@@ -511,14 +527,14 @@ class _HomeScreenState extends State<HomeScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          child: Text(
-                            'আরো দেখুন (${batches.length - _visibleCount}টি বাকি)',
-                            style: const TextStyle(
+                          child: const Text(
+                            'আরো দেখুন',
+                            style: TextStyle(
                                 color: Colors.blueAccent, fontSize: 14),
                           ),
                         ),
-                      )
-                    else
+                      ),
+                    if (!_hasMore && !_isLoading && batches.isNotEmpty)
                       const Text(
                         'সব ব্যাচ দেখানো হয়েছে',
                         style: TextStyle(color: Colors.white38, fontSize: 12),
@@ -613,5 +629,5 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
- }
+  }
 }
