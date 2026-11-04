@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -10,11 +14,17 @@ class SignupScreen extends StatefulWidget {
 
 class _SignupScreenState extends State<SignupScreen> {
   final _nameController = TextEditingController();
+  final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _isLoading = false;
+
+  // Username check er jonno
+  Timer? _debounce;
+  // null, 'short', 'checking', 'available', 'taken'
+  String? _usernameStatus;
 
   String? _selectedDivision;
   String? _selectedMedium;
@@ -49,19 +59,85 @@ class _SignupScreenState extends State<SignupScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
+  // Firestore e username ache kina check kore
+  Future<bool> _isUsernameTaken(String username) async {
+    final result = await FirebaseFirestore.instance
+        .collection('users')
+        .where('username', isEqualTo: username)
+        .limit(1)
+        .get();
+    return result.docs.isNotEmpty;
+  }
+
+  // User type korle ei function call hoy
+  void _onUsernameChanged(String value) {
+    _debounce?.cancel();
+    final username = value.trim();
+
+    if (username.isEmpty) {
+      setState(() => _usernameStatus = null);
+      return;
+    }
+    if (username.length < 3) {
+      setState(() => _usernameStatus = 'short');
+      return;
+    }
+
+    setState(() => _usernameStatus = 'checking');
+
+    // 500ms thamle tarpor check korbe (debounce)
+    _debounce = Timer(const Duration(milliseconds: 500), () async {
+      try {
+        final taken = await _isUsernameTaken(username);
+        if (!mounted) return;
+        setState(() => _usernameStatus = taken ? 'taken' : 'available');
+      } catch (e) {
+        if (!mounted) return;
+        setState(() => _usernameStatus = null);
+        _showMessage('Username check korte problem hoyeche');
+      }
+    });
+  }
+
+  Widget? _usernameSuffix() {
+    if (_usernameStatus == 'checking') {
+      return const Padding(
+        padding: EdgeInsets.all(14),
+        child: SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+    if (_usernameStatus == 'available') {
+      return const Icon(Icons.check_circle, color: Colors.green);
+    }
+    if (_usernameStatus == 'taken') {
+      return const Icon(Icons.cancel, color: Colors.red);
+    }
+    return null;
+  }
+
   Future<void> _signup() async {
     final name = _nameController.text.trim();
+    final username = _usernameController.text.trim();
     final email = _emailController.text.trim();
     final phone = _phoneController.text.trim();
     final password = _passwordController.text;
 
     if (name.isEmpty ||
+        username.isEmpty ||
         email.isEmpty ||
         phone.isEmpty ||
         password.isEmpty ||
         _selectedDivision == null ||
         _selectedMedium == null) {
       _showMessage('সবগুলো ঘর পূরণ করুন');
+      return;
+    }
+    if (username.length < 3) {
+      _showMessage('Username kompokkhe 3 okkhorer hote hobe');
       return;
     }
     if (password.length < 6) {
@@ -71,9 +147,32 @@ class _SignupScreenState extends State<SignupScreen> {
 
     setState(() => _isLoading = true);
     try {
+      // Account bananor age ekbar final check
+      final taken = await _isUsernameTaken(username);
+      if (taken) {
+        setState(() => _usernameStatus = 'taken');
+        _showMessage('এই username আগেই নেওয়া হয়ে গেছে');
+        return; // finally block e loading bondho hobe
+      }
+
       final cred = await FirebaseAuth.instance
           .createUserWithEmailAndPassword(email: email, password: password);
       await cred.user?.updateDisplayName(name);
+
+      // Firestore e user er info save (signOut er AGE korte hobe)
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(cred.user!.uid)
+          .set({
+        'name': name,
+        'username': username,
+        'email': email,
+        'phone': phone,
+        'division': _selectedDivision,
+        'medium': _selectedMedium,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
       await cred.user?.sendEmailVerification();
       await FirebaseAuth.instance.signOut();
 
@@ -123,7 +222,9 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _nameController.dispose();
+    _usernameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
     _passwordController.dispose();
@@ -165,6 +266,31 @@ class _SignupScreenState extends State<SignupScreen> {
                   decoration:
                       _fieldDecoration('Full Name', Icons.person_outline),
                 ),
+                const SizedBox(height: 16),
+
+                // ---------- Username field (notun) ----------
+                TextField(
+                  controller: _usernameController,
+                  onChanged: _onUsernameChanged,
+                  inputFormatters: [
+                    // shudhu small letter, number ar underscore
+                    FilteringTextInputFormatter.allow(RegExp(r'[a-z0-9_]')),
+                  ],
+                  decoration: _fieldDecoration('Username', Icons.alternate_email)
+                      .copyWith(
+                    suffixIcon: _usernameSuffix(),
+                    errorText: _usernameStatus == 'taken'
+                        ? 'Already taken'
+                        : _usernameStatus == 'short'
+                            ? 'Minimum 3 characters'
+                            : null,
+                    helperText:
+                        _usernameStatus == 'available' ? 'Available ✅' : null,
+                    helperStyle: const TextStyle(color: Colors.green),
+                  ),
+                ),
+                // --------------------------------------------
+
                 const SizedBox(height: 16),
                 TextField(
                   controller: _emailController,
@@ -229,7 +355,12 @@ class _SignupScreenState extends State<SignupScreen> {
                 SizedBox(
                   height: 52,
                   child: ElevatedButton(
-                    onPressed: _isLoading ? null : _signup,
+                    // username taken hole ba check cholle button bondho
+                    onPressed: (_isLoading ||
+                            _usernameStatus == 'taken' ||
+                            _usernameStatus == 'checking')
+                        ? null
+                        : _signup,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.blue,
                       foregroundColor: Colors.white,
