@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'login_screen.dart';
+import 'profile_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final String selectedClass;
@@ -323,11 +325,43 @@ class _HomeScreenState extends State<HomeScreen> {
                           },
                         ),
                         const SizedBox(width: 16),
-                        const CircleAvatar(
-                          radius: 16,
-                          backgroundColor: Colors.blueGrey,
-                          child: Icon(Icons.person,
-                              color: Colors.white, size: 18),
+                        GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) =>
+                                      const ProfileScreen()),
+                            );
+                          },
+                                                    child: StreamBuilder<
+                              DocumentSnapshot<Map<String, dynamic>>>(
+                            stream: FirebaseFirestore.instance
+                                .collection('users')
+                                .doc(FirebaseAuth.instance.currentUser?.uid ??
+                                    'none')
+                                .snapshots(),
+                            builder: (context, snapshot) {
+  debugPrint('uid: ${FirebaseAuth.instance.currentUser?.uid}');
+  debugPrint('error: ${snapshot.error}');
+  debugPrint('data: ${snapshot.data?.data()}');
+
+  final photoUrl =
+      snapshot.data?.data()?['photoUrl'] as String?;
+  
+                              return CircleAvatar(
+                                radius: 16,
+                                backgroundColor: Colors.blueGrey,
+                                backgroundImage: photoUrl != null
+                                    ? NetworkImage(photoUrl)
+                                    : null,
+                                child: photoUrl == null
+                                    ? const Icon(Icons.person,
+                                        color: Colors.white, size: 18)
+                                    : null,
+                              );
+                            },
+                          ),
                         ),
                       ],
                     ),
