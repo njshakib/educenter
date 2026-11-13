@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'login_screen.dart';
 import 'profile_screen.dart';
+import 'live_class_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final String selectedClass;
@@ -130,24 +131,28 @@ class _HomeScreenState extends State<HomeScreen> {
     _fetchBatches();
   }
 
-  Widget _buildQuickButton(IconData icon, String label, Color color) {
-    return Column(
-      children: [
-        Container(
-          width: 55,
-          height: 55,
-          decoration: const BoxDecoration(
-            color: Color(0xFF1E293B),
-            shape: BoxShape.circle,
+  Widget _buildQuickButton(IconData icon, String label, Color color,
+      {VoidCallback? onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            width: 55,
+            height: 55,
+            decoration: const BoxDecoration(
+              color: Color(0xFF1E293B),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: color, size: 26),
           ),
-          child: Icon(icon, color: color, size: 26),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          style: const TextStyle(color: Colors.white70, fontSize: 12),
-        ),
-      ],
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: const TextStyle(color: Colors.white70, fontSize: 12),
+          ),
+        ],
+      ),
     );
   }
 
@@ -510,7 +515,18 @@ class _HomeScreenState extends State<HomeScreen> {
                     _buildQuickButton(Icons.menu_book_rounded, 'Question Bank',
                         Colors.orangeAccent),
                     _buildQuickButton(
-                        Icons.edit_note, 'টেস্ট', Colors.pinkAccent),
+                      Icons.live_tv,
+                      'লাইভ ক্লাস',
+                      Colors.pinkAccent,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) =>
+                                  LiveClassScreen()),
+                        );
+                      },
+                    ),
                     _buildQuickButton(
                         Icons.description, 'নোট', Colors.lightBlueAccent),
                   ],
