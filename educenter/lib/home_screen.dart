@@ -1,13 +1,14 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'login_screen.dart';
 import 'profile_screen.dart';
 import 'live_class_screen.dart';
 import 'free_class_screen.dart';
+import 'branch_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final String selectedClass;
@@ -30,6 +31,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _error;
   final List<Map<String, dynamic>> batches = [];
 
+  // The third banner opens the offline branch map
   final List<Map<String, String>> banners = [
     {
       'title': 'নতুন ব্যাচ শুরু হচ্ছে',
@@ -42,6 +44,14 @@ class _HomeScreenState extends State<HomeScreen> {
       'subtitle': 'সীমিত সময়ের জন্য অফার',
       'tag': 'সকল বিষয় কভার',
       'date': 'আজই এনরোল করুন',
+    },
+    {
+      'title': 'অফলাইন ব্রাঞ্চ',
+      'subtitle': 'সরাসরি এসে ক্লাস করার সুযোগ',
+      'tag': 'ঢাকা • চট্টগ্রাম',
+      'date': 'ম্যাপে লোকেশন দেখুন',
+      'button': 'ম্যাপে দেখুন',
+      'action': 'branches',
     },
   ];
 
@@ -455,19 +465,31 @@ class _HomeScreenState extends State<HomeScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: Colors.amber,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: const Text(
-                                  'এনরোল করুন',
-                                  style: TextStyle(
-                                    color: Colors.black,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 13,
+                              GestureDetector(
+                                onTap: () {
+                                  if (banner['action'] == 'branches') {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                          builder: (context) =>
+                                              const BranchScreen()),
+                                    );
+                                  }
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 16, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: Colors.amber,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    banner['button'] ?? 'এনরোল করুন',
+                                    style: const TextStyle(
+                                      color: Colors.black,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
                                   ),
                                 ),
                               ),
