@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'login_screen.dart';
 import 'profile_screen.dart';
 import 'live_class_screen.dart';
@@ -21,7 +22,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _currentBanner = 0;
 
   // REST API + pagination state
-  static const String _baseUrl = 'http://192.168.0.6:3000';
+  static const String _baseUrl = 'http://192.168.0.5:3000';
   static const int _pageSize = 2;
   int _currentPage = 1;
   bool _hasMore = false;
@@ -558,7 +559,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
                   children: [
-                    ...batches.map(_buildBatchCard),
+                    ...batches.map(
+                      (b) => _buildBatchCard(b)
+                          .animate()
+                          .fadeIn(duration: 500.ms)
+                          .slideY(begin: 0.15, end: 0, duration: 500.ms),
+                    ),
                     if (_isLoading)
                       const Padding(
                         padding: EdgeInsets.all(12),

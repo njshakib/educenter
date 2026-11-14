@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import 'free_classes.dart';
+import 'star_rating.dart';
 
 class FreeClassScreen extends StatefulWidget {
   const FreeClassScreen({super.key});
@@ -170,13 +172,21 @@ class _FreeClassScreenState extends State<FreeClassScreen> {
                                     style: const TextStyle(
                                         color: Colors.white54, fontSize: 12),
                                   ),
+                                  if (id != null) ...[
+                                    const SizedBox(height: 6),
+                                    StarRating(videoId: id),
+                                  ],
                                 ],
                               ),
                             ),
                           ],
                         ),
                       ),
-                    );
+                    )
+                        // Card slides up and fades in, one after another
+                        .animate(delay: (120 * i).ms)
+                        .fadeIn(duration: 500.ms)
+                        .slideY(begin: 0.2, end: 0, duration: 500.ms);
                   },
                 );
               },
