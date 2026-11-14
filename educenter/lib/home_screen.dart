@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'login_screen.dart';
 import 'profile_screen.dart';
 import 'live_class_screen.dart';
+import 'free_class_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final String selectedClass;
@@ -339,7 +340,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                       const ProfileScreen()),
                             );
                           },
-                                                    child: StreamBuilder<
+                          // Shows the profile photo saved in Firestore
+                          child: StreamBuilder<
                               DocumentSnapshot<Map<String, dynamic>>>(
                             stream: FirebaseFirestore.instance
                                 .collection('users')
@@ -347,13 +349,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                     'none')
                                 .snapshots(),
                             builder: (context, snapshot) {
-  debugPrint('uid: ${FirebaseAuth.instance.currentUser?.uid}');
-  debugPrint('error: ${snapshot.error}');
-  debugPrint('data: ${snapshot.data?.data()}');
-
-  final photoUrl =
-      snapshot.data?.data()?['photoUrl'] as String?;
-  
+                              final photoUrl =
+                                  snapshot.data?.data()?['photoUrl']
+                                      as String?;
                               return CircleAvatar(
                                 radius: 16,
                                 backgroundColor: Colors.blueGrey,
@@ -522,13 +520,22 @@ class _HomeScreenState extends State<HomeScreen> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                              builder: (context) =>
-                                  LiveClassScreen()),
+                              builder: (context) => const LiveClassScreen()),
                         );
                       },
                     ),
                     _buildQuickButton(
-                        Icons.description, 'নোট', Colors.lightBlueAccent),
+                      Icons.ondemand_video,
+                      'ফ্রী ক্লাস',
+                      Colors.lightBlueAccent,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) => const FreeClassScreen()),
+                        );
+                      },
+                    ),
                   ],
                 ),
               ),
