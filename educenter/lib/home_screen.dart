@@ -23,7 +23,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _currentBanner = 0;
 
   // REST API + pagination state
-  static const String _baseUrl = 'http://192.168.0.5:3000';
+  static const String _baseUrl = 'http://192.168.0.4:3000';
   static const int _pageSize = 2;
   int _currentPage = 1;
   bool _hasMore = false;
@@ -99,21 +99,44 @@ class _HomeScreenState extends State<HomeScreen> {
     _bannerController.dispose();
     super.dispose();
   }
-
-  // Fetch one page of batches from the REST API
+// Fetch one page of batches from the GraphQL endpoint
   Future<void> _fetchBatches() async {
     setState(() {
       _isLoading = true;
       _error = null;
     });
     try {
-      final uri = Uri.parse(
-          '$_baseUrl/api/batches?page=$_currentPage&limit=$_pageSize');
-      final response =
-          await http.get(uri).timeout(const Duration(seconds: 10));
+      // The app asks for exactly the fields it needs
+      const query = r'''
+        query ($page: Int!, $limit: Int!) {
+          batches(page: $page, limit: $limit) {
+            hasMore
+            data {
+              name
+              tag
+              lang
+              desc
+              oldPrice
+              newPrice
+              color
+            }
+          }
+        }
+      ''';
+      final response = await http
+          .post(
+            Uri.parse('$_baseUrl/graphql'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'query': query,
+              'variables': {'page': _currentPage, 'limit': _pageSize},
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
       if (response.statusCode == 200) {
         final json = jsonDecode(utf8.decode(response.bodyBytes));
-        final List data = json['data'];
+        final result = json['data']['batches'];
+        final List data = result['data'];
         setState(() {
           for (final item in data) {
             final map = Map<String, dynamic>.from(item);
@@ -121,7 +144,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 int.parse(map['color'].toString().replaceFirst('#', '0xFF')));
             batches.add(map);
           }
-          _hasMore = json['hasMore'] == true;
+          _hasMore = result['hasMore'] == true;
           _isLoading = false;
         });
       } else {
@@ -136,8 +159,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _isLoading = false;
       });
     }
-  }
-
+  } 
   void _loadMore() {
     _currentPage++;
     _fetchBatches();

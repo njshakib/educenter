@@ -1,5 +1,7 @@
 const express = require('express');
 const cors = require('cors');
+const { buildSchema } = require('graphql');
+const { createHandler } = require('graphql-http/lib/use/express');
 
 const app = express();
 app.use(cors());
@@ -67,21 +69,56 @@ const batches = [
   },
 ];
 
-// GET /api/batches?page=1&limit=2
-app.get('/api/batches', (req, res) => {
-  const page = parseInt(req.query.page) || 1;
-  const limit = parseInt(req.query.limit) || 2;
+// Shared by the REST endpoint and the GraphQL resolver
+function paginate(page, limit) {
   const start = (page - 1) * limit;
-  const data = batches.slice(start, start + limit);
-
-  res.json({
+  return {
     page,
     limit,
     total: batches.length,
     hasMore: start + limit < batches.length,
-    data,
-  });
+    data: batches.slice(start, start + limit),
+  };
+}
+
+// ---------- REST: GET /api/batches?page=1&limit=2 ----------
+app.get('/api/batches', (req, res) => {
+  const page = parseInt(req.query.page) || 1;
+  const limit = parseInt(req.query.limit) || 2;
+  res.json(paginate(page, limit));
 });
+
+// ---------- GraphQL: POST /graphql ----------
+const schema = buildSchema(`
+  type Batch {
+    id: Int!
+    name: String!
+    tag: String!
+    lang: String!
+    desc: String!
+    oldPrice: String!
+    newPrice: String!
+    color: String!
+  }
+
+  type BatchPage {
+    page: Int!
+    limit: Int!
+    total: Int!
+    hasMore: Boolean!
+    data: [Batch!]!
+  }
+
+  type Query {
+    batches(page: Int = 1, limit: Int = 2): BatchPage!
+  }
+`);
+
+const rootValue = {
+  batches: ({ page, limit }) => paginate(page, limit),
+};
+
+app.all('/graphql', createHandler({ schema, rootValue }));
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
