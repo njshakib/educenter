@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'anim.dart';
 import 'login_screen.dart';
 import 'profile_screen.dart';
 import 'live_class_screen.dart';
@@ -22,8 +22,8 @@ class _HomeScreenState extends State<HomeScreen> {
   final PageController _bannerController = PageController();
   int _currentBanner = 0;
 
-  // REST API + pagination state
-  static const String _baseUrl = 'http://192.168.0.4:3000';
+  // API + pagination state
+  static const String _baseUrl = 'http://192.168.0.6:3000';
   static const int _pageSize = 2;
   int _currentPage = 1;
   bool _hasMore = false;
@@ -99,7 +99,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _bannerController.dispose();
     super.dispose();
   }
-// Fetch one page of batches from the GraphQL endpoint
+
+  // Fetch one page of batches from the GraphQL endpoint
   Future<void> _fetchBatches() async {
     setState(() {
       _isLoading = true;
@@ -159,15 +160,16 @@ class _HomeScreenState extends State<HomeScreen> {
         _isLoading = false;
       });
     }
-  } 
+  }
+
   void _loadMore() {
     _currentPage++;
     _fetchBatches();
   }
 
   Widget _buildQuickButton(IconData icon, String label, Color color,
-      {VoidCallback? onTap}) {
-    return GestureDetector(
+      {VoidCallback? onTap, int index = 0}) {
+    return Pressable(
       onTap: onTap,
       child: Column(
         children: [
@@ -187,7 +189,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-    );
+    ).enter(index: index);
   }
 
   Widget _buildBatchCard(Map<String, dynamic> batch) {
@@ -319,6 +321,7 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 8),
+              // Header
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
@@ -356,21 +359,17 @@ class _HomeScreenState extends State<HomeScreen> {
                             if (!context.mounted) return;
                             Navigator.pushAndRemoveUntil(
                               context,
-                              MaterialPageRoute(
-                                  builder: (context) =>
-                                      const LoginScreen()),
+                              fadeSlideRoute(const LoginScreen()),
                               (route) => false,
                             );
                           },
                         ),
                         const SizedBox(width: 16),
-                        GestureDetector(
+                        Pressable(
                           onTap: () {
                             Navigator.push(
                               context,
-                              MaterialPageRoute(
-                                  builder: (context) =>
-                                      const ProfileScreen()),
+                              fadeSlideRoute(const ProfileScreen()),
                             );
                           },
                           // Shows the profile photo saved in Firestore
@@ -403,7 +402,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                 ),
-              ),
+              ).enter(index: 0),
               const SizedBox(height: 16),
 
               // Search bar
@@ -427,7 +426,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
-              ),
+              ).enter(index: 1),
               const SizedBox(height: 20),
 
               // Banner carousel
@@ -487,14 +486,12 @@ class _HomeScreenState extends State<HomeScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              GestureDetector(
+                              Pressable(
                                 onTap: () {
                                   if (banner['action'] == 'branches') {
                                     Navigator.push(
                                       context,
-                                      MaterialPageRoute(
-                                          builder: (context) =>
-                                              const BranchScreen()),
+                                      fadeSlideRoute(const BranchScreen()),
                                     );
                                   }
                                 },
@@ -527,17 +524,18 @@ class _HomeScreenState extends State<HomeScreen> {
                     );
                   },
                 ),
-              ),
+              ).enter(index: 2),
               const SizedBox(height: 10),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(banners.length, (index) {
-                  return Container(
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
                     margin: const EdgeInsets.symmetric(horizontal: 3),
-                    width: 7,
+                    width: _currentBanner == index ? 18 : 7,
                     height: 7,
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(4),
                       color: _currentBanner == index
                           ? Colors.blueAccent
                           : Colors.white24,
@@ -554,18 +552,26 @@ class _HomeScreenState extends State<HomeScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     _buildQuickButton(
-                        Icons.auto_awesome, 'প্লাস', Colors.greenAccent),
-                    _buildQuickButton(Icons.menu_book_rounded, 'Question Bank',
-                        Colors.orangeAccent),
+                      Icons.auto_awesome,
+                      'প্লাস',
+                      Colors.greenAccent,
+                      index: 3,
+                    ),
+                    _buildQuickButton(
+                      Icons.menu_book_rounded,
+                      'Question Bank',
+                      Colors.orangeAccent,
+                      index: 4,
+                    ),
                     _buildQuickButton(
                       Icons.live_tv,
                       'লাইভ ক্লাস',
                       Colors.pinkAccent,
+                      index: 5,
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(
-                              builder: (context) => const LiveClassScreen()),
+                          fadeSlideRoute(const LiveClassScreen()),
                         );
                       },
                     ),
@@ -573,11 +579,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       Icons.ondemand_video,
                       'ফ্রী ক্লাস',
                       Colors.lightBlueAccent,
+                      index: 6,
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(
-                              builder: (context) => const FreeClassScreen()),
+                          fadeSlideRoute(const FreeClassScreen()),
                         );
                       },
                     ),
@@ -586,7 +592,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 24),
 
-              // Popular batches (loaded from REST API with pagination)
+              // Popular batches (loaded through GraphQL with pagination)
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
@@ -603,12 +609,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
                   children: [
-                    ...batches.map(
-                      (b) => _buildBatchCard(b)
-                          .animate()
-                          .fadeIn(duration: 500.ms)
-                          .slideY(begin: 0.15, end: 0, duration: 500.ms),
-                    ),
+                    // Cards of each loaded page animate in one after another
+                    ...batches.asMap().entries.map(
+                          (e) => _buildBatchCard(e.value)
+                              .enter(index: e.key % _pageSize),
+                        ),
                     if (_isLoading)
                       const Padding(
                         padding: EdgeInsets.all(12),
@@ -672,7 +677,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   itemCount: feedbacks.length,
                   itemBuilder: (context, index) {
                     final fb = feedbacks[index];
-                    return Container(
+                    final card = Container(
                       width: 260,
                       margin: const EdgeInsets.only(right: 14),
                       padding: const EdgeInsets.all(16),
@@ -727,6 +732,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     );
+                    // Animate only the first three cards to keep scrolling smooth
+                    return index < 3 ? card.enter(index: index) : card;
                   },
                 ),
               ),
