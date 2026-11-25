@@ -1,0 +1,141 @@
+@use 'sass:color';
+
+// ---------- Variables ----------
+$primary:#3b82f6;
+$dark: #0f172a;
+$card: #1e293b;
+$accent: #fbbf24;
+$muted: #94a3b8;
+$radius: 14px;
+
+// Map of subject colours, used by the @each loop below
+$subjects: (
+  physics: #ec4899,
+  math: #10b981,
+  chemistry: #6366f1,
+  english: #f59e0b,
+);
+
+// ---------- Mixins ----------
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@mixin card($padding: 18px) {
+  background: $card;
+  border-radius: $radius;
+  padding: $padding;
+}
+
+// ---------- Base ----------
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Segoe UI', 'Noto Sans Bengali', sans-serif;
+  background: $dark;
+  color: white;
+  line-height: 1.6;
+}
+
+.container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+// ---------- Hero ----------
+.hero {
+  @include flex-center;
+  flex-direction: column;
+  text-align: center;
+  padding: 56px 20px;
+  background: linear-gradient(135deg, #7c2d12, #1e1b4b);
+
+  h1 {
+    font-size: 2rem;
+    margin-bottom: 8px;
+  }
+
+  p {
+    color: rgba(255, 255, 255, 0.75);
+  }
+
+  .cta {
+    margin-top: 20px;
+    padding: 10px 24px;
+    background: $accent;
+    color: black;
+    font-weight: bold;
+    border-radius: 8px;
+    text-decoration: none;
+
+    &:hover {
+      background: color.adjust($accent, $lightness: -8%);
+    }
+  }
+}
+
+// ---------- Sections ----------
+section {
+  margin: 32px 0;
+
+  h2 {
+    font-size: 1.3rem;
+    margin-bottom: 14px;
+  }
+}
+
+// ---------- Subject tags (generated with @each) ----------
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tag {
+  padding: 4px 14px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: bold;
+
+  @each $name, $color in $subjects {
+    &.#{$name} {
+      color: $color;
+      background: rgba($color, 0.15);
+    }
+  }
+}
+
+// ---------- Branch cards ----------
+.branch {
+  @include card;
+  margin-bottom: 12px;
+  border-left: 4px solid $primary;
+
+  h3 {
+    font-size: 1.1rem;
+  }
+
+  p {
+    color: $muted;
+    font-size: 0.9rem;
+  }
+
+  &:hover {
+    border-left-color: $accent;
+  }
+}
+
+// ---------- Footer ----------
+footer {
+  text-align: center;
+  color: $muted;
+  font-size: 0.8rem;
+  padding: 24px 0;
+}

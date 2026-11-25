@@ -5,7 +5,8 @@ const { createHandler } = require('graphql-http/lib/use/express');
 
 const app = express();
 app.use(cors());
-
+const path = require('path');
+app.use('/site', express.static(path.join(__dirname, 'site')));
 const batches = [
   {
     id: 1,

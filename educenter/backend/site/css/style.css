@@ -1,0 +1,111 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Segoe UI", "Noto Sans Bengali", sans-serif;
+  background: #0f172a;
+  color: white;
+  line-height: 1.6;
+}
+
+.container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  padding: 56px 20px;
+  background: linear-gradient(135deg, #7c2d12, #1e1b4b);
+}
+.hero h1 {
+  font-size: 2rem;
+  margin-bottom: 8px;
+}
+.hero p {
+  color: rgba(255, 255, 255, 0.75);
+}
+.hero .cta {
+  margin-top: 20px;
+  padding: 10px 24px;
+  background: #fbbf24;
+  color: black;
+  font-weight: bold;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.hero .cta:hover {
+  background: rgb(94.8171986283%, 68.8398839356%, 1.7318209795%);
+}
+
+section {
+  margin: 32px 0;
+}
+section h2 {
+  font-size: 1.3rem;
+  margin-bottom: 14px;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tag {
+  padding: 4px 14px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: bold;
+}
+.tag.physics {
+  color: #ec4899;
+  background: rgba(236, 72, 153, 0.15);
+}
+.tag.math {
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.15);
+}
+.tag.chemistry {
+  color: #6366f1;
+  background: rgba(99, 102, 241, 0.15);
+}
+.tag.english {
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.15);
+}
+
+.branch {
+  background: #1e293b;
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 12px;
+  border-left: 4px solid #3b82f6;
+}
+.branch h3 {
+  font-size: 1.1rem;
+}
+.branch p {
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+.branch:hover {
+  border-left-color: #fbbf24;
+}
+
+footer {
+  text-align: center;
+  color: #94a3b8;
+  font-size: 0.8rem;
+  padding: 24px 0;
+}
+
+/*# sourceMappingURL=style.css.map */
