@@ -23,7 +23,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _currentBanner = 0;
 
   // API + pagination state
-  static const String _baseUrl = 'http://192.168.0.6:3000';
+  static const String _baseUrl = 'http://192.168.43.48:3000';
   static const int _pageSize = 2;
   int _currentPage = 1;
   bool _hasMore = false;

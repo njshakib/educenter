@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import 'free_classes.dart';
+import 'like_buttons.dart';
 import 'star_rating.dart';
 
 class FreeClassScreen extends StatefulWidget {
@@ -174,7 +175,20 @@ class _FreeClassScreenState extends State<FreeClassScreen> {
                                   ),
                                   if (id != null) ...[
                                     const SizedBox(height: 6),
-                                    StarRating(videoId: id),
+                                    // FittedBox shrinks the row if the card is narrow
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          StarRating(videoId: id),
+                                          const SizedBox(height: 4),
+                                          LikeButtons(videoId: id),
+                                        ],
+                                      ),
+                                    ),
                                   ],
                                 ],
                               ),

@@ -118,6 +118,10 @@ const schema = buildSchema(`
 const rootValue = {
   batches: ({ page, limit }) => paginate(page, limit),
 };
+app.use('/graphql', (req, res, next) => {
+  console.log('GraphQL request received:', req.method);
+  next();
+});
 
 app.all('/graphql', createHandler({ schema, rootValue }));
 
