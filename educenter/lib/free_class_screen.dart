@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+import 'comment_sheet.dart';
 import 'free_classes.dart';
 import 'like_buttons.dart';
 import 'star_rating.dart';
@@ -175,7 +176,7 @@ class _FreeClassScreenState extends State<FreeClassScreen> {
                                   ),
                                   if (id != null) ...[
                                     const SizedBox(height: 6),
-                                    // FittedBox shrinks the row if the card is narrow
+                                    // FittedBox shrinks the rows if the card is narrow
                                     FittedBox(
                                       fit: BoxFit.scaleDown,
                                       alignment: Alignment.centerLeft,
@@ -185,7 +186,14 @@ class _FreeClassScreenState extends State<FreeClassScreen> {
                                         children: [
                                           StarRating(videoId: id),
                                           const SizedBox(height: 4),
-                                          LikeButtons(videoId: id),
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              LikeButtons(videoId: id),
+                                              const SizedBox(width: 18),
+                                              CommentButton(videoId: id),
+                                            ],
+                                          ),
                                         ],
                                       ),
                                     ),
