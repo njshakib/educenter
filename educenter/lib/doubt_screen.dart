@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 
 class _Msg {
   final bool fromUser;
@@ -25,8 +27,10 @@ class DoubtScreen extends StatefulWidget {
 class _DoubtScreenState extends State<DoubtScreen> {
   final _controller = TextEditingController();
   final _scroll = ScrollController();
+  final _picker = ImagePicker();
   final List<_Msg> _messages = [];
   bool _isLoading = false;
+  bool _isScanning = false;
 
   final List<String> _suggestions = [
     'নিউটনের প্রথম সূত্র কী?',
@@ -38,6 +42,10 @@ class _DoubtScreenState extends State<DoubtScreen> {
   String _clean(String s) =>
       s.replaceAll('**', '').replaceAll(RegExp(r'^\* ', multiLine: true), '• ');
 
+  void _snack(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
   void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
@@ -48,6 +56,69 @@ class _DoubtScreenState extends State<DoubtScreen> {
         );
       }
     });
+  }
+
+  // Lets the student choose camera or gallery
+  void _chooseSource() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF1E293B),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt, color: Colors.white70),
+              title: const Text('ক্যামেরা দিয়ে ছবি তুলুন',
+                  style: TextStyle(color: Colors.white)),
+              onTap: () {
+                Navigator.pop(ctx);
+                _scanImage(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library, color: Colors.white70),
+              title: const Text('গ্যালারি থেকে নিন',
+                  style: TextStyle(color: Colors.white)),
+              onTap: () {
+                Navigator.pop(ctx);
+                _scanImage(ImageSource.gallery);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // On-device text recognition (ML Kit): runs on the phone, no internet needed
+  Future<void> _scanImage(ImageSource source) async {
+    final picked = await _picker.pickImage(source: source, imageQuality: 85);
+    if (picked == null) return;
+
+    setState(() => _isScanning = true);
+    final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+    try {
+      final result =
+          await recognizer.processImage(InputImage.fromFilePath(picked.path));
+      final text = result.text.trim();
+      if (!mounted) return;
+      if (text.isEmpty) {
+        _snack('কোনো লেখা পাওয়া যায়নি। স্পষ্ট ছাপা ইংরেজি লেখা বা সংখ্যার ছবি তুলুন।');
+      } else {
+        final shown = text.length > 1000 ? text.substring(0, 1000) : text;
+        _controller.value = TextEditingValue(
+          text: shown,
+          selection: TextSelection.collapsed(offset: shown.length),
+        );
+        _snack('ছবি থেকে লেখা পাওয়া গেছে, দেখে নিন, তারপর পাঠান');
+      }
+    } catch (e) {
+      if (mounted) _snack('ছবি পড়তে সমস্যা হয়েছে');
+    } finally {
+      await recognizer.close();
+      if (mounted) setState(() => _isScanning = false);
+    }
   }
 
   Future<void> _send([String? preset]) async {
@@ -156,6 +227,13 @@ class _DoubtScreenState extends State<DoubtScreen> {
                           style:
                               TextStyle(color: Colors.white70, fontSize: 16),
                         ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'ক্যামেরা আইকনে ছাপা ইংরেজি প্রশ্নের ছবি তুললে লেখা নিজে বসে যাবে',
+                          textAlign: TextAlign.center,
+                          style:
+                              TextStyle(color: Colors.white38, fontSize: 12),
+                        ),
                         const SizedBox(height: 18),
                         Wrap(
                           spacing: 8,
@@ -196,9 +274,21 @@ class _DoubtScreenState extends State<DoubtScreen> {
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+              padding: const EdgeInsets.fromLTRB(4, 6, 12, 10),
               child: Row(
                 children: [
+                  // Camera button: scan a question from a photo
+                  IconButton(
+                    onPressed: _isScanning ? null : _chooseSource,
+                    icon: _isScanning
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.camera_alt,
+                            color: Colors.white70),
+                  ),
                   Expanded(
                     child: TextField(
                       controller: _controller,
