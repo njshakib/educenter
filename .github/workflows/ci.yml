@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: educenter/backend
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: educenter/backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check server syntax
+        run: node --check server.js
+
+      - name: Build Docker image
+        run: docker build -t educonnect-backend .
+
+      - name: Run the container and call the APIs
+        run: |
+          docker run -d --name api -p 3000:3000 educonnect-backend
+          sleep 5
+          curl --fail "http://localhost:3000/api/batches?page=1&limit=2"
+          curl --fail -X POST http://localhost:3000/graphql -H "Content-Type: application/json" -d '{"query":"{ batches(page:1, limit:2) { total } }"}'
+          docker stop api
+
+      - name: Show container logs if something failed
+        if: failure()
+        run: docker logs api || true

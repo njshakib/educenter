@@ -9,6 +9,7 @@ import 'profile_screen.dart';
 import 'live_class_screen.dart';
 import 'free_class_screen.dart';
 import 'branch_screen.dart';
+import 'doubt_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final String selectedClass;
@@ -23,7 +24,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _currentBanner = 0;
 
   // API + pagination state
-  static const String _baseUrl = 'http://192.168.43.48:3000';
+  static const String _baseUrl = 'http://192.168.0.5:3000';
   static const int _pageSize = 2;
   int _currentPage = 1;
   bool _hasMore = false;
@@ -551,11 +552,22 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildQuickButton(
-                      Icons.auto_awesome,
-                      'প্লাস',
+                      _buildQuickButton(
+                      Icons.smart_toy,
+                      'ডাউট সলভার',
                       Colors.greenAccent,
                       index: 3,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => DoubtScreen(
+                              selectedClass: widget.selectedClass,
+                              baseUrl: _baseUrl,
+                            ),
+                          ),
+                        );
+                      },
                     ),
                     _buildQuickButton(
                       Icons.menu_book_rounded,

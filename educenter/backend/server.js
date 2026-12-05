@@ -1,3 +1,5 @@
+require('dotenv').config();
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const { buildSchema } = require('graphql');
@@ -5,8 +7,10 @@ const { createHandler } = require('graphql-http/lib/use/express');
 
 const app = express();
 app.use(cors());
-const path = require('path');
+
+// Pages built with Sass (only matters if the site folder exists)
 app.use('/site', express.static(path.join(__dirname, 'site')));
+
 const batches = [
   {
     id: 1,
@@ -89,6 +93,72 @@ app.get('/api/batches', (req, res) => {
   res.json(paginate(page, limit));
 });
 
+// ---------- REST: POST /api/ask (Gemini doubt solver) ----------
+const GEMINI_KEY = process.env.GEMINI_API_KEY;
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+
+app.post('/api/ask', express.json(), async (req, res) => {
+  if (!GEMINI_KEY) {
+    return res
+      .status(500)
+      .json({ error: 'GEMINI_API_KEY is not set on the server' });
+  }
+
+  const { messages, className } = req.body || {};
+  if (!Array.isArray(messages) || messages.length === 0) {
+    return res.status(400).json({ error: 'messages is required' });
+  }
+
+  // Keep the last 10 messages, text only, limited length
+  const contents = messages.slice(-10).map((m) => ({
+    role: m.role === 'model' ? 'model' : 'user',
+    parts: [{ text: String(m.text || '').slice(0, 1500) }],
+  }));
+  // The conversation sent to Gemini must start with a user message
+  while (contents.length > 0 && contents[0].role === 'model') {
+    contents.shift();
+  }
+  if (contents.length === 0) {
+    return res.status(400).json({ error: 'no user message found' });
+  }
+
+  const systemText =
+    `You are a friendly study helper for Bangladeshi students (${className || 'Class 6-10'}, NCTB curriculum). ` +
+    'Answer in Bangla unless the student writes in English. ' +
+    'Explain step by step in simple words and keep answers short. ' +
+    'If the question is not about studies, politely say you only help with studies.';
+
+  try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': GEMINI_KEY,
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemText }] },
+          contents,
+        }),
+      }
+    );
+    const data = await response.json();
+    if (!response.ok) {
+      return res
+        .status(502)
+        .json({ error: data?.error?.message || 'Gemini request failed' });
+    }
+    const answer = (data.candidates?.[0]?.content?.parts || [])
+      .map((p) => p.text || '')
+      .join('')
+      .trim();
+    res.json({ answer: answer || 'দুঃখিত, উত্তর পাওয়া যায়নি।' });
+  } catch (e) {
+    res.status(500).json({ error: 'Could not reach Gemini' });
+  }
+});
+
 // ---------- GraphQL: POST /graphql ----------
 const schema = buildSchema(`
   type Batch {
@@ -118,11 +188,11 @@ const schema = buildSchema(`
 const rootValue = {
   batches: ({ page, limit }) => paginate(page, limit),
 };
+
 app.use('/graphql', (req, res, next) => {
   console.log('GraphQL request received:', req.method);
   next();
 });
-
 app.all('/graphql', createHandler({ schema, rootValue }));
 
 const PORT = process.env.PORT || 3000;
